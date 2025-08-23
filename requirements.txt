@@ -4,4 +4,4 @@ opencv-python
 moviepy
 torch
 torchaudio
-chatterbox
+chatterbox-tts

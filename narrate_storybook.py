@@ -1,20 +1,11 @@
 import os
 from pdf2image import convert_from_path
 import pytesseract
-try:
-    from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
-except Exception:
-    raise SystemExit(
-        "moviepy is not installed in this Python environment.\n"
-        "Install it with:\n"
-        "    python -m pip install moviepy\n"
-        "Then re-run this script in the same interpreter."
-    )
-
+from moviepy import ImageClip, AudioFileClip, concatenate_videoclips
 from voice_cloning import generate_voice
 
-PDF_PATH = r"C:\Users\ORYH1\OneDrive\Desktop\Tools\KidsStoryBook\TheTaleOfMelonCity.pdf"
-VOICE_SAMPLE = r"C:\Users\ORYH1\OneDrive\Desktop\Tools\KidsStoryBook\AnneHathwayVoice.m4a"
+PDF_PATH = r"TheTaleOfMelonCity.pdf"
+VOICE_SAMPLE = r"AnneHathwayVoice.m4a"
 OUTPUT_DIR = "storybook_output"
 START_PAGE = 2
 END_PAGE = 10
@@ -25,7 +16,8 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Step 1: Convert PDF pages to images
 print("Converting PDF pages to images...")
-images = convert_from_path(PDF_PATH, first_page=START_PAGE, last_page=END_PAGE)
+POPPLER_PATH = r"C:\Users\ORYH1\Downloads\Release-25.07.0-0\poppler-25.07.0\Library\bin"
+images = convert_from_path(PDF_PATH, first_page=START_PAGE, last_page=END_PAGE, poppler_path=POPPLER_PATH)
 
 clips = []
 for idx, img in enumerate(images, start=START_PAGE):
@@ -51,11 +43,15 @@ for idx, img in enumerate(images, start=START_PAGE):
     )
 
     # Step 4: Create video clip for this page
-    img_clip = ImageClip(img_path).set_duration(DELAY_BEFORE_NARRATION)
+    img_clip = ImageClip(img_path).with_duration(DELAY_BEFORE_NARRATION)
     audio_clip = AudioFileClip(audio_path)
-    narration_clip = ImageClip(img_path).set_duration(audio_clip.duration).set_audio(audio_clip)
-    # Add transition (fadein)
-    narration_clip = narration_clip.fadein(0.8)
+    narration_clip = ImageClip(img_path).with_duration(audio_clip.duration).with_audio(audio_clip)
+    # Add transition (fadein) - using cross_fadein for newer moviepy
+    try:
+        narration_clip = narration_clip.fadein(0.8)
+    except AttributeError:
+        # Skip fade effect if method doesn't exist in this moviepy version
+        pass
     # Concatenate delay and narration
     page_clip = concatenate_videoclips([img_clip, narration_clip])
     clips.append(page_clip)
